@@ -1,0 +1,35 @@
+# Publishes server.json to the official MCP Registry (https://registry.modelcontextprotocol.io)
+# as io.github.cgiar/ask-cgiar-research. Run it by hand from the Actions tab after bumping
+# "version" in server.json. GitHub OIDC proves the run comes from the cgiar organization, so no
+# token or secret is stored. A version can be published only once.
+name: Publish to MCP Registry
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # GitHub OIDC login to the registry
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.37
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install mcp-publisher
+        run: |
+          curl -sSfL "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/mcp-publisher_linux_amd64.tar.gz" \
+            | tar xz mcp-publisher
+          ./mcp-publisher --help > /dev/null
+
+      - name: Validate server.json
+        run: ./mcp-publisher validate server.json
+
+      - name: Log in with GitHub OIDC
+        run: ./mcp-publisher login github-oidc
+
+      - name: Publish
+        run: ./mcp-publisher publish server.json

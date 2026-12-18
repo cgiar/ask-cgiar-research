@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.cgiar/ask-cgiar-research",
+  "title": "Ask CGIAR Research",
+  "description": "Search and cite ~29,600 openly licensed CGIAR research publications on agrifood topics (en/es/fr/pt)",
+  "repository": {
+    "url": "https://github.com/cgiar/ask-cgiar-research",
+    "source": "github"
+  },
+  "websiteUrl": "https://huggingface.co/spaces/CGIAR/ask-cgiar-research",
+  "version": "0.3.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://cgiar-ask-cgiar-research.hf.space/mcp"
+    }
+  ]
+}

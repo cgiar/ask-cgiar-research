@@ -64,6 +64,10 @@ claude mcp add --transport http cgiar-research https://cgiar-ask-cgiar-research.
 2. Skill (recommended): upload [`plugin/ask-cgiar-research-skill.zip`](plugin/ask-cgiar-research-skill.zip)
    under Customize → Skills.
 
+**MCP Registry:** listed in the [official MCP Registry](https://registry.modelcontextprotocol.io) as
+`io.github.cgiar/ask-cgiar-research` ([`server.json`](server.json)). To publish a new version, bump `version`
+in `server.json` and run the "Publish to MCP Registry" workflow in the GitHub repository.
+
 **Other MCP clients:** add the URL as a remote streamable-HTTP MCP server. The skill is Claude's format;
 in other assistants, the text of
 [`SKILL.md`](plugin/ask-cgiar-research/skills/ask/SKILL.md) can be pasted into custom instructions instead.
