@@ -1,7 +1,7 @@
 """Ask CGIAR Research: a public MCP server for searching CGIAR publications.
 
 Tools: search_cgiar_publications, get_cgiar_document. Endpoint: /mcp (streamable HTTP).
-Landing page at /, readiness at /health.
+Browser chat at / (see chat.py; API at /api/chat), connection guide at /connect, readiness at /health.
 
 Environment:
   INDEX_REPO  HF dataset holding the index files (default CGIAR/ask-cgiar-research-index)
@@ -11,7 +11,7 @@ Environment:
   LOG_REPO    private HF dataset for usage logs; see usage_log.py
   RATE_PER_MIN  tool calls per minute per client address (default 60)
 """
-import os, threading, time
+import json, os, threading, time
 from collections import defaultdict, deque
 from pathlib import Path
 from typing import Annotated, Literal
@@ -21,7 +21,9 @@ from mcp.server.mcpserver import Context, MCPServer
 from mcp.types import ToolAnnotations
 from pydantic import Field
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, JSONResponse
+from starlette.responses import HTMLResponse, JSONResponse, StreamingResponse
+
+import chat
 
 from pii import Scrubber
 from search_core import Index, SearchError
@@ -32,7 +34,7 @@ INDEX_REPO = os.environ.get("INDEX_REPO", "CGIAR/ask-cgiar-research-index")
 INDEX_NAME = os.environ.get("INDEX_NAME", "cgiar-open")
 DATA_DIR = os.environ.get("DATA_DIR", "/tmp/index")
 RATE_PER_MIN = int(os.environ.get("RATE_PER_MIN", "60"))
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 HERE = Path(__file__).parent
 
 INSTRUCTIONS = """\
@@ -204,9 +206,109 @@ async def get_cgiar_document(
     return "\n".join(lines)
 
 
+def page(name):
+    return HTMLResponse((HERE / "static" / name).read_text().replace("{{VERSION}}", VERSION))
+
+
 @mcp.custom_route("/", methods=["GET"], include_in_schema=False)
 async def home(request: Request):
-    return HTMLResponse((HERE / "static" / "index.html").read_text())
+    return page("chat.html")
+
+
+@mcp.custom_route("/connect", methods=["GET"], include_in_schema=False)
+async def connect(request: Request):
+    return page("index.html")
+
+
+limits = chat.Limits()
+
+
+def scrub_long(text, size=1000):
+    """Scrub text of any length in paragraph-sized pieces (the NER model sees at most 512 tokens)."""
+    pieces, cur = [], ""
+    for para in text.split("\n"):
+        while len(para) > size:
+            cut = para.rfind(" ", 0, size)
+            cut = cut if cut > 0 else size
+            pieces.append(cur + para[:cut]); cur, para = "", para[cut:]
+        if len(cur) + len(para) > size and cur:
+            pieces.append(cur); cur = ""
+        cur += para + "\n"
+    if cur:
+        pieces.append(cur)
+    return "\n".join(state["scrubber"].scrub(p) for p in pieces if p.strip())
+
+
+def record_chat(turn, question, conv, rid, started, error=None):
+    """Chat event: scrubbed question and answer, searches, cited and consulted documents, cost.
+    Fails closed: if scrubbing fails, the text fields are dropped."""
+    event = dict(tool="chat", id=rid, client="web-chat", model=chat.MODEL, session=log.session_hash(conv),
+                 latency_ms=int((time.time() - started) * 1000), rounds=turn.rounds,
+                 tokens_in=turn.tokens[0], tokens_out=turn.tokens[1], cost_usd=round(turn.cost, 5),
+                 cited=[turn.meta[n]["doc_id"] for n in turn.cited()],
+                 consulted=[m["doc_id"] for m in turn.meta.values()], read=turn.read, error=error)
+    try:
+        event["query"] = state["scrubber"].scrub(question[:1000])
+        event["answer"] = scrub_long(getattr(turn, "answer", ""))
+        event["searches"] = [dict(s, query=state["scrubber"].scrub(s["query"])) for s in turn.searches]
+    except Exception:
+        event.update(query=None, answer=None, searches=None, query_dropped=True)
+    log.write(event)
+
+
+def sse(kind, data):
+    return f"event: {kind}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+
+@mcp.custom_route("/api/chat", methods=["POST"], include_in_schema=False)
+async def api_chat(request: Request):
+    try:
+        body = await request.json()
+        history = chat.clean_history(body.get("messages") or [])
+        conv = str(body.get("conversation") or "")[:64] or None
+    except Exception:
+        return JSONResponse({"error": "Bad request."}, status_code=400)
+    if not history or history[-1]["role"] != "user" or len(history[-1]["content"]) > 1000:
+        return JSONResponse({"error": "Send a question of at most 1,000 characters."}, status_code=400)
+    if state["error"]:
+        return JSONResponse({"error": "The search service failed to start. Please try again later."}, status_code=503)
+    if not (state["index"] and state["scrubber"]):
+        return JSONResponse({"error": "The search index is still loading after a restart. Please retry in a minute."},
+                            status_code=503)
+    addr = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip() or "local"
+    if msg := limits.check(addr):
+        return JSONResponse({"error": msg}, status_code=429)
+
+    async def events():
+        rid, started, turn, error = chat.new_id(), time.time(), chat.Turn(state["index"]), None
+        try:
+            async with limits.sem:
+                yield sse("status", {"text": "Thinking"})
+                async for kind, data in turn.run(history):
+                    yield sse(kind, data)
+            yield sse("done", {"id": rid, "cited": turn.cited()})
+        except Exception as e:
+            error = type(e).__name__
+            print("chat error:", repr(e)[:500], flush=True)
+            yield sse("error", {"text": "Sorry, the answer could not be completed. Please try again."})
+        finally:
+            limits.add(turn.cost)
+            await anyio.to_thread.run_sync(lambda: record_chat(turn, history[-1]["content"], conv, rid, started, error))
+
+    return StreamingResponse(events(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+@mcp.custom_route("/api/feedback", methods=["POST"], include_in_schema=False)
+async def api_feedback(request: Request):
+    try:
+        body = await request.json()
+        rid, rating = str(body["id"])[:32], body["rating"]
+        assert rating in ("up", "down")
+    except Exception:
+        return JSONResponse({"error": "Bad request."}, status_code=400)
+    log.write(dict(tool="chat_feedback", id=rid, rating=rating))
+    return JSONResponse({"ok": True})
 
 
 @mcp.custom_route("/health", methods=["GET"], include_in_schema=False)

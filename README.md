@@ -7,7 +7,7 @@ sdk: docker
 app_port: 7860
 pinned: true
 license: apache-2.0
-short_description: MCP server to search and cite CGIAR research publications
+short_description: Chat and MCP server to search and cite CGIAR research
 tags:
   - mcp
   - mcp-server
@@ -22,6 +22,9 @@ tags:
 A public [Model Context Protocol](https://modelcontextprotocol.io) server that lets AI assistants
 search **29,556 openly licensed CGIAR research publications** (CC-BY, CC-BY-SA, CC0; English, Spanish,
 French, Portuguese) and answer agrifood questions with citations.
+
+**Ask in the browser:** [cgiar-ask-cgiar-research.hf.space](https://cgiar-ask-cgiar-research.hf.space): a chat page
+that answers with numbered citations to the source documents (see [Browser chat](#browser-chat)).
 
 **Server URL:** `https://cgiar-ask-cgiar-research.hf.space/mcp` (streamable HTTP, no sign-in)
 
@@ -65,6 +68,17 @@ claude mcp add --transport http cgiar-research https://cgiar-ask-cgiar-research.
 in other assistants, the text of
 [`SKILL.md`](plugin/ask-cgiar-research/skills/ask/SKILL.md) can be pasted into custom instructions instead.
 
+## Browser chat
+
+The page at `/` lets anyone ask questions without their own AI assistant. An open-weight model served
+through [Hugging Face Inference Providers](https://huggingface.co/docs/inference-providers) (default
+`zai-org/GLM-5.3`, billed to the CGIAR organization) runs several searches over the same index, reads
+key passages, and writes an answer in the language of the question, citing each claim as [n]. The page
+lists the cited sources with their license, plus the other documents it searched. A question costs about
+US$0.02 and takes 30 to 60 seconds. Limits: 30 questions per hour per visitor, a daily spending cap, and
+up to 6 search rounds per question. The connection guide for AI assistants is at
+[`/connect`](https://cgiar-ask-cgiar-research.hf.space/connect).
+
 ## Data
 
 The index is built from the CGIAR agrifood research corpus (GARDIAN-indexed CGIAR publications),
@@ -86,6 +100,10 @@ For reporting, each tool call is logged with:
 - the client application name;
 - a session id that rotates daily.
 
+For questions asked on the chat page, the log also holds the question and the generated answer (both
+after the same automated removal of personal information), the searches the model ran, the documents
+cited and consulted, the model, tokens and cost, and any thumbs-up/down rating.
+
 IP addresses and raw queries are not stored. Logs are kept in a private CGIAR dataset for 24 months,
 then deleted automatically. Automated removal is imperfect, so please don't put personal details in
 questions.
@@ -93,11 +111,12 @@ questions.
 ## Repository layout
 
 ```
-app.py            MCP server (tools, landing page, /health)
+app.py            MCP server (tools, chat API, pages, /health)
+chat.py           browser chat: tool-use loop over the index with an Inference Providers model
 search_core.py    hybrid search over SQLite FTS5 + dense vectors
 pii.py            query scrubbing before logging
 usage_log.py      scrubbed usage logs -> private HF dataset, 24-month retention
-static/           landing page
+static/           chat page (/) and connection guide (/connect)
 build/            scripts that build the index from the corpus
 plugin/           Claude Code plugin + claude.ai skill
 ```
@@ -110,6 +129,11 @@ plugin/           Claude Code plugin + claude.ai skill
 | `INDEX_REPO` | default `CGIAR/ask-cgiar-research-index` |
 | `LOG_REPO` | e.g. `CGIAR/ask-cgiar-research-logs` (private) |
 | `RATE_PER_MIN` | default 60 |
+| `CHAT_TOKEN` | secret, fine-grained: "Make calls to Inference Providers", for a CGIAR member (default: `HF_TOKEN`) |
+| `CHAT_MODEL` | default `zai-org/GLM-5.3`; any Inference Providers chat model with tool calling |
+| `CHAT_BILL_TO` | organization billed for inference, default `CGIAR` |
+| `CHAT_PER_HOUR` | questions per hour per visitor, default 30 |
+| `CHAT_DAILY_USD` | spending cap per UTC day, default 20; the chat pauses when it is reached |
 
 ## Contact
 

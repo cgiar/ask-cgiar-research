@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask CGIAR Research</title>
+<meta name="description" content="Ask agrifood research questions and get answers with citations from openly licensed CGIAR publications.">
+<style>
+  :root {
+    --bg: #fbfaf7; --fg: #1d2420; --muted: #5b655f; --line: #dfe3dc; --card: #ffffff;
+    --accent: #2f6b3f; --accent-fg: #ffffff; --accent-soft: #e6f0e8; --code-bg: #f1f3ef; --warn: #8a5a00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #141815; --fg: #e7ebe6; --muted: #a2aca4; --line: #2c332e; --card: #1b201c;
+            --accent: #8fc79c; --accent-fg: #102015; --accent-soft: #1f2e23; --code-bg: #20261f; --warn: #e0b45c; }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         display: flex; flex-direction: column; }
+  a { color: var(--accent); }
+  header { border-bottom: 1px solid var(--line); }
+  .bar { max-width: 820px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 12px; }
+  .bar b { font-size: 1.05rem; }
+  .bar .sp { flex: 1; }
+  .bar a, .bar button { font-size: .9rem; }
+  .link-btn { background: none; border: 0; color: var(--accent); cursor: pointer; padding: 0; text-decoration: underline; font: inherit; }
+  #scroll { flex: 1; overflow-y: auto; }
+  #log { max-width: 820px; margin: 0 auto; padding: 24px 16px 8px; }
+  .intro h1 { font-size: 1.8rem; line-height: 1.2; margin: 24px 0 8px; }
+  .intro p { color: var(--muted); margin: 0 0 16px; }
+  .examples { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin: 20px 0; }
+  .examples button { text-align: left; background: var(--card); color: var(--fg); border: 1px solid var(--line);
+                     border-radius: 10px; padding: 10px 12px; font: inherit; font-size: .93rem; cursor: pointer; }
+  .examples button:hover { border-color: var(--accent); }
+  .msg { margin: 0 0 28px; }
+  .user { display: flex; justify-content: flex-end; }
+  .user div { background: var(--accent-soft); border-radius: 14px 14px 4px 14px; padding: 8px 14px;
+              max-width: 85%; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .steps { color: var(--muted); font-size: .88rem; margin: 0 0 8px; }
+  .steps summary { cursor: pointer; }
+  .steps ul { margin: 4px 0 0; padding-left: 20px; }
+  .live { color: var(--muted); font-size: .9rem; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 1s infinite alternate; }
+  @keyframes pulse { from { opacity: .25 } to { opacity: 1 } }
+  .answer { overflow-wrap: anywhere; }
+  .answer p { margin: 0 0 12px; }
+  .answer ul, .answer ol { margin: 0 0 12px; padding-left: 24px; }
+  .answer h3, .answer h4 { margin: 16px 0 6px; font-size: 1.02rem; }
+  .answer code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: .9em; }
+  sup.cite a { text-decoration: none; font-size: .75rem; padding: 0 3px; border-radius: 4px; background: var(--accent-soft); margin-left: 1px; }
+  .sources { margin: 14px 0 0; border-top: 1px solid var(--line); padding-top: 10px; font-size: .9rem; }
+  .sources h4 { margin: 0 0 6px; font-size: .9rem; color: var(--muted); font-weight: 600; }
+  .sources ol { margin: 0; padding: 0; list-style: none; }
+  .sources li { margin: 0 0 6px; display: flex; gap: 8px; scroll-margin: 80px; border-radius: 6px; }
+  .sources li.hl { background: var(--accent-soft); }
+  .sources .n { color: var(--muted); min-width: 2.2em; text-align: right; }
+  .sources .lic { color: var(--muted); font-size: .8rem; }
+  .sources details { margin-top: 8px; color: var(--muted); }
+  .sources summary { cursor: pointer; }
+  .meta { display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: .82rem; margin-top: 10px; flex-wrap: wrap; }
+  .meta button { background: none; border: 1px solid var(--line); border-radius: 6px; color: var(--muted);
+                 cursor: pointer; padding: 2px 8px; font: inherit; }
+  .meta button:hover:not(:disabled) { border-color: var(--accent); color: var(--fg); }
+  .meta button.on { background: var(--accent-soft); color: var(--fg); border-color: var(--accent); }
+  .err { color: var(--warn); }
+  footer { border-top: 1px solid var(--line); background: var(--bg); }
+  form { max-width: 820px; margin: 0 auto; padding: 12px 16px 4px; display: flex; gap: 8px; align-items: flex-end; }
+  textarea { flex: 1; resize: none; font: inherit; color: var(--fg); background: var(--card); border: 1px solid var(--line);
+             border-radius: 12px; padding: 10px 12px; min-height: 46px; max-height: 200px; }
+  textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  #send { background: var(--accent); color: var(--accent-fg); border: 0; border-radius: 12px; padding: 0 18px;
+          height: 46px; font: inherit; font-weight: 600; cursor: pointer; }
+  #send:disabled { opacity: .5; cursor: default; }
+  .fine { max-width: 820px; margin: 0 auto; padding: 2px 16px 10px; color: var(--muted); font-size: .78rem; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <b>Ask CGIAR Research</b>
+    <span class="sp"></span>
+    <button class="link-btn" id="new" hidden>New chat</button>
+    <a href="/connect">Use it in your AI assistant</a>
+  </div>
+</header>
+
+<div id="scroll"><div id="log">
+  <section class="intro" id="intro">
+    <h1>Ask CGIAR research</h1>
+    <p>Ask a question about agriculture, food systems, nutrition, climate or livelihoods. The answer is
+    written by an AI model from 29,556 openly licensed CGIAR publications (English, Spanish, French and
+    Portuguese), and every claim cites its source.</p>
+    <div class="examples" id="examples">
+      <button>What drives the adoption of drought-tolerant maize in Eastern and Southern Africa?</button>
+      <button>What is known about the nutrition outcomes of biofortified crops such as iron beans or vitamin A cassava?</button>
+      <button>How effective is index-based livestock insurance for pastoralists?</button>
+      <button>¿Qué evidencia hay sobre la agricultura de conservación en América Latina?</button>
+    </div>
+  </section>
+</div></div>
+
+<footer>
+  <form id="form">
+    <textarea id="q" rows="1" maxlength="1000" placeholder="Ask a question…" aria-label="Your question"></textarea>
+    <button id="send" type="submit">Ask</button>
+  </form>
+  <div class="fine">AI-generated from CGIAR publications: not an official CGIAR position, and it can be wrong. Check the cited
+  sources. Questions and answers are logged after automated removal of personal information, so please don't include
+  personal details. <a href="/connect#privacy">Privacy and usage data</a> · v{{VERSION}}</div>
+</footer>
+
+<script>
+const $ = s => document.querySelector(s);
+const log = $("#log"), scroll = $("#scroll"), q = $("#q"), send = $("#send"), form = $("#form");
+let history = [], busy = null, conv = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2), turnNo = 0;
+
+const THUMB = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M7 10v11H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h3zm0 0 4-8a3 3 0 0 1 3 3v4h5.5a2 2 0 0 1 2 2.3l-1.3 8A2 2 0 0 1 18.2 21H7"/></svg>';
+const esc = s => s.replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+
+function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+
+// Small Markdown renderer: input is escaped first, so only the tags made here reach the page.
+function inline(s, t) {
+  s = esc(s);
+  s = s.replace(/`([^`]+)`/g, "<code>$1</code>")
+       .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+       .replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\w)/g, "$1<em>$2</em>")
+       .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  return s.replace(/\[(\d+(?:\s*[,;–-]\s*\d+)*)\]/g, (m, g) => {
+    const nums = [];
+    for (const part of g.split(/\s*[,;]\s*/)) {
+      const ab = part.split(/\s*[–-]\s*/).map(Number);
+      if (ab.length === 2 && ab[1] > ab[0] && ab[1] - ab[0] < 20) for (let i = ab[0]; i <= ab[1]; i++) nums.push(i);
+      else nums.push(Number(part));
+    }
+    return nums.map(n => {
+      const src = t.sources[n];
+      if (!src) return "";
+      t.cited.add(n);
+      return `<sup class="cite"><a href="#s${t.no}-${n}" data-n="${n}" title="${esc(src.title || "")}">${n}</a></sup>`;
+    }).join("");
+  });
+}
+
+function markdown(text, t) {
+  const lines = text.split("\n"), out = [];
+  let list = null, para = [];
+  const flushP = () => { if (para.length) { out.push("<p>" + inline(para.join(" "), t) + "</p>"); para = []; } };
+  const flushL = () => { if (list) { out.push(`<${list.tag}>` + list.items.map(i => "<li>" + inline(i, t) + "</li>").join("") + `</${list.tag}>`); list = null; } };
+  for (const raw of lines) {
+    const line = raw.trimEnd();
+    let m;
+    if (!line.trim()) { flushP(); flushL(); continue; }
+    if ((m = line.match(/^#{1,6}\s+(.*)/))) { flushP(); flushL(); out.push("<h3>" + inline(m[1], t) + "</h3>"); continue; }
+    if ((m = line.match(/^\s*([-*•]|\d+[.)])\s+(.*)/))) {
+      flushP();
+      const tag = /\d/.test(m[1]) ? "ol" : "ul";
+      if (!list || list.tag !== tag) { flushL(); list = {tag, items: []}; }
+      list.items.push(m[2]); continue;
+    }
+    if (list && /^\s{2,}\S/.test(raw)) { list.items[list.items.length - 1] += " " + line.trim(); continue; }
+    flushL(); para.push(line.trim());
+  }
+  flushP(); flushL();
+  return out.join("");
+}
+
+function sourceItem(t, n) {
+  const s = t.sources[n];
+  const title = esc(s.title || "Untitled") + (s.title_en && s.title_en !== s.title ? ` <span class="lic">[${esc(s.title_en)}]</span>` : "");
+  const link = /^https?:\/\//.test(s.url || "") ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${title}</a>` : title;
+  return `<li id="s${t.no}-${n}"><span class="n">[${n}]</span><span>${link} (${esc(String(s.year || "n.d."))}) <span class="lic">${esc(s.license || "")}</span></span></li>`;
+}
+
+function render(t) {
+  t.cited = new Set();
+  t.answerEl.innerHTML = markdown(t.text, t);
+  if (!t.finished) return;
+  const cited = [...t.cited].sort((a, b) => a - b);
+  const other = Object.keys(t.sources).map(Number).filter(n => !t.cited.has(n));
+  let html = "";
+  if (cited.length) html += `<h4>Sources cited</h4><ol>${cited.map(n => sourceItem(t, n)).join("")}</ol>`;
+  if (other.length) html += `<details><summary>Also searched (${other.length})</summary><ol>${other.map(n => sourceItem(t, n)).join("")}</ol></details>`;
+  t.sourcesEl.innerHTML = html;
+}
+
+function stick() { const near = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 120; return () => { if (near) scroll.scrollTop = scroll.scrollHeight; }; }
+
+function feedback(t, rating, btns) {
+  btns.forEach(b => { b.disabled = true; b.classList.toggle("on", b.dataset.r === rating); });
+  fetch("/api/feedback", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({id: t.id, rating})});
+}
+
+async function ask(question) {
+  question = question.trim();
+  if (!question || busy) return;
+  $("#intro")?.remove(); $("#new").hidden = false;
+  const t = {no: ++turnNo, text: "", sources: {}, steps: [], finished: false, cited: new Set()};
+  log.append(el("div", "msg user", `<div>${esc(question)}</div>`));
+  const box = el("div", "msg");
+  const steps = el("details", "steps"); steps.hidden = true;
+  const live = el("div", "live", '<span class="dot"></span><span>Thinking</span>');
+  t.answerEl = el("div", "answer"); t.sourcesEl = el("div", "sources");
+  const meta = el("div", "meta"); meta.hidden = true;
+  box.append(steps, live, t.answerEl, t.sourcesEl, meta); log.append(box);
+  scroll.scrollTop = scroll.scrollHeight;
+  history.push({role: "user", content: question});
+  q.value = ""; q.style.height = "";
+  const ctrl = new AbortController(); busy = ctrl;
+  send.textContent = "Stop"; send.type = "button";
+
+  const setStatus = s => { live.lastChild.textContent = s; };
+  const addStep = s => { t.steps.push(s); steps.hidden = false;
+    steps.innerHTML = `<summary>${t.steps.filter(x => x.startsWith("Search")).length} searches, ${Object.keys(t.sources).length} sources</summary><ul>${t.steps.map(x => "<li>" + esc(x) + "</li>").join("")}</ul>`; };
+  let error = null;
+  try {
+    const res = await fetch("/api/chat", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({messages: history, conversation: conv}), signal: ctrl.signal});
+    if (!res.ok) { error = (await res.json().catch(() => ({}))).error || `Request failed (${res.status}).`; throw null; }
+    const reader = res.body.getReader(), dec = new TextDecoder();
+    let buf = "";
+    for (;;) {
+      const {value, done} = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, {stream: true});
+      let i;
+      while ((i = buf.indexOf("\n\n")) >= 0) {
+        const block = buf.slice(0, i); buf = buf.slice(i + 2);
+        const kind = (block.match(/^event: (.*)$/m) || [])[1], data = JSON.parse((block.match(/^data: (.*)$/m) || [, "{}"])[1]);
+        const keep = stick();
+        if (kind === "status") { setStatus(data.text); if (data.text !== "Thinking") addStep(data.text); }
+        else if (kind === "sources") { t.sources = data.sources; setStatus("Reading the results"); }
+        else if (kind === "reset") { t.text = ""; render(t); }
+        else if (kind === "delta") { setStatus("Writing"); t.text += data.text; render(t); }
+        else if (kind === "done") { t.id = data.id; }
+        else if (kind === "error") { error = data.text; }
+        keep();
+      }
+    }
+  } catch (e) {
+    if (e && e.name === "AbortError") error = "Stopped.";
+    else if (!error) error = "Connection lost. Please try again.";
+  }
+  live.remove();
+  t.finished = true;
+  if (steps.firstChild) steps.firstChild.textContent = `${t.steps.filter(x => x.startsWith("Search")).length} searches, ${Object.keys(t.sources).length} sources`;
+  render(t);
+  if (error) t.answerEl.append(el("p", "err", esc(error)));
+  if (t.text) history.push({role: "assistant", content: t.text});
+  else history.pop();
+  if (t.id && t.text) {
+    meta.hidden = false;
+    meta.innerHTML = `Was this answer useful? <button data-r="up" aria-label="Useful">${THUMB}</button><button data-r="down" aria-label="Not useful"><span style="display:inline-block;transform:scaleY(-1)">${THUMB}</span></button>`;
+    const btns = [...meta.querySelectorAll("button")];
+    btns.forEach(b => b.onclick = () => feedback(t, b.dataset.r, btns));
+  }
+  busy = null; send.textContent = "Ask"; send.type = "submit";
+  q.focus();
+}
+
+form.onsubmit = e => { e.preventDefault(); ask(q.value); };
+send.onclick = e => { if (busy) { e.preventDefault(); busy.abort(); } };
+q.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(q.value); } };
+q.oninput = () => { q.style.height = ""; q.style.height = Math.min(q.scrollHeight, 200) + "px"; };
+$("#examples").onclick = e => { if (e.target.tagName === "BUTTON") ask(e.target.textContent); };
+$("#new").onclick = () => { if (busy) busy.abort(); location.reload(); };
+log.addEventListener("click", e => {
+  const a = e.target.closest("sup.cite a"); if (!a) return;
+  const li = document.getElementById(a.getAttribute("href").slice(1));
+  if (!li) return;
+  e.preventDefault();
+  li.closest("details")?.setAttribute("open", "");
+  li.scrollIntoView({behavior: "smooth", block: "center"});
+  li.classList.add("hl"); setTimeout(() => li.classList.remove("hl"), 1500);
+});
+q.focus();
+</script>
+</body>
+</html>
