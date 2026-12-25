@@ -120,7 +120,8 @@ chat.py           browser chat: tool-use loop over the index with an Inference P
 search_core.py    hybrid search over SQLite FTS5 + dense vectors
 pii.py            query scrubbing before logging
 usage_log.py      scrubbed usage logs -> private HF dataset, 24-month retention
-static/           chat page (/) and connection guide (/connect)
+static/           chat page (/) and connection guide (/connect), "Field Night" design;
+                  fonts/ holds self-hosted Manrope + JetBrains Mono (OFL)
 build/            scripts that build the index from the corpus
 plugin/           Claude Code plugin + claude.ai skill
 ```

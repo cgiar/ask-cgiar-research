@@ -21,7 +21,7 @@ from mcp.server.mcpserver import Context, MCPServer
 from mcp.types import ToolAnnotations
 from pydantic import Field
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, JSONResponse, StreamingResponse
+from starlette.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse
 
 import chat
 
@@ -34,7 +34,7 @@ INDEX_REPO = os.environ.get("INDEX_REPO", "CGIAR/ask-cgiar-research-index")
 INDEX_NAME = os.environ.get("INDEX_NAME", "cgiar-open")
 DATA_DIR = os.environ.get("DATA_DIR", "/tmp/index")
 RATE_PER_MIN = int(os.environ.get("RATE_PER_MIN", "60"))
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 HERE = Path(__file__).parent
 
 INSTRUCTIONS = """\
@@ -207,7 +207,20 @@ async def get_cgiar_document(
 
 
 def page(name):
-    return HTMLResponse((HERE / "static" / name).read_text().replace("{{VERSION}}", VERSION))
+    docs = f"{state['index'].n_docs:,}" if state["index"] else "29,556"
+    return HTMLResponse((HERE / "static" / name).read_text().replace("{{VERSION}}", VERSION).replace("{{DOCS}}", docs))
+
+
+FONTS = {p.name: p for p in (HERE / "static" / "fonts").iterdir() if p.suffix in (".woff2", ".css", ".txt")}
+
+
+@mcp.custom_route("/fonts/{name}", methods=["GET"], include_in_schema=False)
+async def fonts(request: Request):
+    """Self-hosted web fonts, so visitors' browsers never contact a font CDN."""
+    path = FONTS.get(request.path_params["name"])
+    if not path:
+        return Response(status_code=404)
+    return FileResponse(path, headers={"Cache-Control": "public, max-age=604800"})
 
 
 @mcp.custom_route("/", methods=["GET"], include_in_schema=False)
