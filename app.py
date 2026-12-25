@@ -34,7 +34,7 @@ INDEX_REPO = os.environ.get("INDEX_REPO", "CGIAR/ask-cgiar-research-index")
 INDEX_NAME = os.environ.get("INDEX_NAME", "cgiar-open")
 DATA_DIR = os.environ.get("DATA_DIR", "/tmp/index")
 RATE_PER_MIN = int(os.environ.get("RATE_PER_MIN", "60"))
-VERSION = "0.4.0"
+VERSION = "0.4.1"
 HERE = Path(__file__).parent
 
 INSTRUCTIONS = """\

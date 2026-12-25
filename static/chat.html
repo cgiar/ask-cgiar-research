@@ -123,6 +123,8 @@ footer .inner{max-width:var(--col);margin:0 auto;display:flex;flex-direction:col
 #send.stop{background:transparent;color:var(--fg);border:1px solid var(--line-2)}
 .fine{margin:0;font-size:12px;color:var(--fg-4);line-height:1.5}
 .fine a{color:var(--fg-3)}
+.fine b{font-weight:600;color:var(--fg-3)}
+.credits{padding-top:8px;border-top:1px solid var(--line)}
 @media (max-width:600px){#count,.stat{display:none}header.bar{padding:12px 16px}#log{padding:20px 16px}footer{padding:10px 16px 16px}}
 </style>
 </head>
@@ -164,6 +166,7 @@ footer .inner{max-width:var(--col);margin:0 auto;display:flex;flex-direction:col
       <button id="send" type="submit">Ask</button>
     </form>
     <p class="fine">Answers are AI-generated, are not an official CGIAR position, and may be wrong. Questions and answers are logged after automated removal of personal information, so please don't include personal details. <a href="/connect#privacy">Privacy and usage data</a> · v{{VERSION}}</p>
+    <p class="fine credits">Owned and operated by <b>CGIAR</b>. Developed under the <b>GAIA project</b>, funded by the <b>Gates Foundation</b> and <b>UK International Development (FCDO)</b>, with the support of the <b>CGIAR Digital Transformation Accelerator</b> program.</p>
   </div>
 </footer>
 
